@@ -1,0 +1,10 @@
+data/auth.json
+data/messages.json
+data/content.json
+data/content.backup.json
+*.tmp
+*.bak
+*.before-*
+add-*.js
+preview.html
+.env

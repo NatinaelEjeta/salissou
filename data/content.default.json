@@ -1,0 +1,238 @@
+{
+ "site": {
+  "pageTitle": "Mahamane Mourtala Salissou | Leadership. Innovation. Impact.",
+  "description": "Nigerien development leader, social entrepreneur and public management practitioner.",
+  "logo": "MMS"
+ },
+ "hero": {
+  "tagline": "Leadership · Innovation · Impact",
+  "name": "Mahamane Mourtala Salissou",
+  "subtitle": "African Development Leader · Public Management & Governance · Social Entrepreneur · International Cooperation · Youth Empowerment & Climate Action",
+  "photo": "/uploads/hero.jpg",
+  "button1": "Work with me",
+  "button2": "See the impact"
+ },
+ "about": {
+  "show": true,
+  "title": "About me",
+  "text": "I am a Nigerien development leader, social entrepreneur and public management practitioner with over 15 years of professional and leadership experience.\n\nMy career combines private-sector work in supply chain and logistics at SOMAÏR (ORANO Group) with civil society, institutional development, youth empowerment and international cooperation.\n\nI am committed to strengthening institutions, promoting inclusive governance, empowering young people and women, and advancing sustainable development across Africa.",
+  "photo": "/uploads/niger.jpg"
+ },
+ "roles": {
+  "show": true,
+  "title": "Current leadership",
+  "items": [
+   {
+    "title": "Maçons de l'Éducation",
+    "text": "Founder, CEO & Executive President · 2019 to present. Education, youth employment, women's economic empowerment and civil society capacity building.",
+    "photo": ""
+   },
+   {
+    "title": "Catalyst NOW",
+    "text": "Co-Chair and Country Representative, Niger Chapter.",
+    "photo": ""
+   },
+   {
+    "title": "TERRALIS",
+    "text": "Founder & Director General. Training and consulting in leadership, governance and institutional development.",
+    "photo": ""
+   },
+   {
+    "title": "Sahel Leadership Academy",
+    "text": "President.",
+    "photo": ""
+   },
+   {
+    "title": "Youth Climate Action Fund",
+    "text": "City Lead, Arlit · Bloomberg Philanthropies YCAF 2026.",
+    "photo": ""
+   },
+   {
+    "title": "YES Africa",
+    "text": "Programme Director, Training and Events.",
+    "photo": ""
+   }
+  ]
+ },
+ "impact": {
+  "show": true,
+  "title": "Impact in numbers",
+  "numbers": [
+   {
+    "number": "12",
+    "label": "youth cooperatives established"
+   },
+   {
+    "number": "240",
+    "label": "young people benefiting (134 girls, 106 boys)"
+   },
+   {
+    "number": "24M",
+    "label": "CFA francs (approx.) in equipment and materials"
+   },
+   {
+    "number": "600+",
+    "label": "young people mobilized under YCAF"
+   }
+  ],
+  "items": [
+   {
+    "title": "Jobs",
+    "text": "Contributed to about 240 jobs through community stabilization initiatives with IOM (2020–2023).",
+    "photo": ""
+   },
+   {
+    "title": "Youth climate fund",
+    "text": "37 applications, 17 shortlisted, 13 funded, and a network of 10 Youth Ambassadors.",
+    "photo": ""
+   },
+   {
+    "title": "Arlit Climate Plan",
+    "text": "Contributed to the 2026–2030 plan.",
+    "photo": ""
+   },
+   {
+    "title": "Plastic Free Future",
+    "text": "Led the Arlit initiative through AYNI's Local Innovators Program.",
+    "photo": ""
+   }
+  ]
+ },
+ "events": {
+  "show": true,
+  "title": "Events & news",
+  "items": []
+ },
+ "world": {
+  "show": true,
+  "title": "From Arlit to the world",
+  "home": {
+   "lat": 18.74,
+   "lon": 7.39
+  },
+  "places": [
+   {
+    "year": "2019",
+    "country": "Japan",
+    "text": "UNITAR Hiroshima Anti-Corruption Programme, project presentation",
+    "lat": 34.39,
+    "lon": 132.45
+   },
+   {
+    "year": "2023",
+    "country": "South Africa",
+    "text": "SABYA Africa BRICS Youth Forum, Pretoria",
+    "lat": -25.75,
+    "lon": 28.19
+   },
+   {
+    "year": "2025",
+    "country": "Portugal",
+    "text": "OIDP Conference, Valongo: digital technology and citizen participation",
+    "lat": 41.19,
+    "lon": -8.5
+   },
+   {
+    "year": "2025",
+    "country": "Morocco",
+    "text": "YES Africa Summit, Marrakech, and cooperation in Agadir",
+    "lat": 31.63,
+    "lon": -8
+   },
+   {
+    "year": "2026",
+    "country": "Ethiopia",
+    "text": "Youth In Charge Summit, Addis Ababa, Niger's Country Representative: SDGs, youth, climate",
+    "lat": 9.03,
+    "lon": 38.74
+   }
+  ]
+ },
+ "gallery": {
+  "show": true,
+  "title": "Moments",
+  "items": [
+   {
+    "photo": "/uploads/class.jpg",
+    "caption": "Community session in Niger, 2019"
+   },
+   {
+    "photo": "/uploads/japan.jpg",
+    "caption": "UNITAR programme, Japan"
+   },
+   {
+    "photo": "/uploads/yes.jpg",
+    "caption": "YES Africa Summit, Morocco, 2025"
+   },
+   {
+    "photo": "/uploads/lome.jpg",
+    "caption": "Afric'innov Summit, Lomé, November 2026"
+   }
+  ]
+ },
+ "journey": {
+  "show": true,
+  "title": "Experience & education",
+  "items": [
+   {
+    "title": "SOMAÏR · ORANO Group",
+    "text": "15+ years. Supply chain and logistics, procurement, inventory, ERP Sage X3, operational excellence, 5S, performance monitoring.",
+    "photo": ""
+   },
+   {
+    "title": "Fellowships",
+    "text": "Mandela Washington Fellowship, Public Management, Florida International University\nYALI Regional Leadership Center Dakar\nNasser Fellowship for International Leadership\nTony Elumelu Foundation Entrepreneurship Programme\nUNITAR Hiroshima Anti-Corruption Programme (2019)\nAfrican Leader of Tomorrow, IPAC",
+    "photo": ""
+   },
+   {
+    "title": "Studies",
+    "text": "Bachelor's in Accounting and Business Administration, University of Tahoua\nLogistics training, IUT Tahoua\nPublic Management training, CESAG Dakar",
+    "photo": ""
+   }
+  ]
+ },
+ "expertise": {
+  "show": true,
+  "title": "Areas of expertise",
+  "tags": [
+   "Leadership & Institutional Development",
+   "Governance & New Public Management",
+   "Youth Empowerment & Social Entrepreneurship",
+   "International Cooperation & Partnerships",
+   "Climate Action & Sustainable Development",
+   "Supply Chain & Operations"
+  ],
+  "note": "Networks: Catalyst NOW, Open Government Partnership (OGP), WACSI, UNCAC, PTF and others."
+ },
+ "extraSections": [],
+ "contact": {
+  "show": true,
+  "title": "Let's build together",
+  "items": [
+   {
+    "label": "Email",
+    "value": "salissou_10@yahoo.fr",
+    "link": "mailto:salissou_10@yahoo.fr"
+   },
+   {
+    "label": "Phone",
+    "value": "(+227) 96 43 36 22",
+    "link": "tel:+22796433622"
+   },
+   {
+    "label": "Phone",
+    "value": "(+227) 94 77 23 27",
+    "link": "tel:+22794772327"
+   },
+   {
+    "label": "Location",
+    "value": "Arlit, Niger",
+    "link": ""
+   }
+  ]
+ },
+ "social": [],
+ "footer": {
+  "text": "Advancing African Leadership, Inclusive Governance and Sustainable Development.\n© 2026 Mahamane Mourtala Salissou"
+ }
+}
