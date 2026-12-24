@@ -8,3 +8,8 @@ data/content.backup.json
 add-*.js
 preview.html
 .env
+node_modules
+.vercel
+/uploads/
+data/session.json
+data/limits.json

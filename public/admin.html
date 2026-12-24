@@ -151,7 +151,7 @@ function draw(){
   return el('button',{type:'button',className:id===page?'on':'',onclick:()=>{page=id;draw();scrollTo(0,0)}},text,n==null?null:el('span',{className:'count',textContent:n}))};
  $('side').replaceChildren(el('div',{className:'logo'},el('div',{className:'flag'}),'Website admin'),el('h4',{textContent:'Every day'}),...daily.map(link),el('h4',{textContent:'Website settings'}),...settings.map(link),el('h4',{textContent:'Account'}),link(['password','Change password']));
  $('title').textContent=titles[page];
- $('main').replaceChildren(...[page==='home'?home():page==='messages'?inbox():page==='password'?password():section()].flat());
+ $('main').replaceChildren(...[page==='home'?home():page==='messages'?inbox():page==='password'?password():section()].flat(2));
  scrollTo(0,y)}
 async function loadMessages(){try{messages=await api('/api/messages')}catch{messages=[]}}
 async function start(){

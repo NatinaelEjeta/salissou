@@ -1,11 +1,20 @@
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
 const P=p=>path.join(__dirname,p),PORT=process.env.PORT||3000,PASS=process.env.ADMIN_PASSWORD;
-const AUTH=P('data/auth.json');
-if(!fs.existsSync(AUTH)&&(!PASS||PASS.length<8)){console.error('Set ADMIN_PASSWORD (at least 8 characters) before starting.');process.exit(1)}
-const FILE=P('data/content.json');
-if(!fs.existsSync(FILE))fs.copyFileSync(P('data/content.default.json'),FILE);
-const read=()=>JSON.parse(fs.readFileSync(FILE,'utf8'));
-const sessions=new Map(),fails=new Map();
+// On Vercel everything is kept in a private Blob store; on your PC it stays in data/ and uploads/
+const cloud=!!(process.env.BLOB_READ_WRITE_TOKEN||process.env.BLOB_STORE_ID);
+const blob=cloud?require('@vercel/blob'):null;
+const DEF=require('./data/content.default.json'),LAND=require('./data/land.json');
+const local=n=>P(n.startsWith('uploads/')?n:'data/'+n);
+async function load(n){
+ if(cloud){const r=await blob.get(n,{access:'private',useCache:false});return r&&r.stream?Buffer.from(await new Response(r.stream).arrayBuffer()):null}
+ return fs.existsSync(local(n))?fs.readFileSync(local(n)):null}
+async function save(n,data){
+ if(cloud)return blob.put(n,data,{access:'private',allowOverwrite:true,addRandomSuffix:false});
+ if(process.env.VERCEL)throw new Error('NOSTORE');
+ fs.mkdirSync(path.dirname(local(n)),{recursive:true});fs.writeFileSync(local(n),data)}
+const getJSON=async(n,d)=>{const x=await load(n);return x?JSON.parse(x):d};
+const putJSON=(n,v)=>save(n,JSON.stringify(v,null,1));
+const read=()=>getJSON('content.json',DEF);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const url=u=>/^(https?:\/\/|mailto:|tel:|\/uploads\/|#)/i.test(String(u||'').trim())?esc(String(u).trim()):'';
 const img=(u,alt,extra='')=>url(u)?`<img src="${url(u)}" alt="${esc(alt)}" loading="lazy" ${extra}>`:'';
@@ -51,74 +60,80 @@ ${sec('contact',d.contact,`<div class="grid">${d.contact.items.map(c=>{const t=u
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script><script src="/site.js"></script></body></html>`}
 const send=(res,code,body,type='application/json',h={})=>{res.writeHead(code,{'Content-Type':type,'X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY',...h});res.end(typeof body==='object'&&!Buffer.isBuffer(body)?JSON.stringify(body):body)};
 const body=(req,max)=>new Promise((ok,no)=>{let n=0,c=[];req.on('data',d=>{n+=d.length;if(n>max){no(new Error('too large'));req.destroy()}else c.push(d)});req.on('end',()=>{try{ok(JSON.parse(Buffer.concat(c)))}catch(e){no(e)}})});
-const authed=req=>{const t=/(?:^|; )sid=([a-f0-9]{64})/.exec(req.headers.cookie||'');return !!t&&sessions.get(t[1])>Date.now()};
 const hash=s=>crypto.createHash('sha256').update(String(s)).digest();
 const scrypt=(p,salt)=>crypto.scryptSync(String(p),salt,64);
-// his own password (data/auth.json) replaces ADMIN_PASSWORD once he sets it
-const check=p=>{if(!fs.existsSync(AUTH))return crypto.timingSafeEqual(hash(p),hash(PASS));const x=JSON.parse(fs.readFileSync(AUTH,'utf8'));return crypto.timingSafeEqual(scrypt(p,x.salt),Buffer.from(x.hash,'hex'))};
+const same=(x,y)=>x.length===y.length&&crypto.timingSafeEqual(x,y);
+const envOk=()=>!!PASS&&PASS.length>=8;
+const check=async p=>{const x=await getJSON('auth.json');if(x)return same(scrypt(p,x.salt),Buffer.from(x.hash,'hex'));return envOk()&&same(hash(p),hash(PASS))};
+// login cookies are signed, because Vercel does not keep sessions in memory
+const key=async()=>{const x=await getJSON('auth.json');return x?x.hash:envOk()?scrypt(PASS,'session'):null};
+const sign=(k,t)=>crypto.createHmac('sha256',k).update(t).digest('hex');
+const cookie=(req,v,age)=>({'Set-Cookie':'sid='+v+'; HttpOnly; SameSite=Strict; Path=/; Max-Age='+age+(req.headers['x-forwarded-proto']==='https'?'; Secure':'')});
+const newCookie=async req=>{const t=String(Date.now());return cookie(req,t+'.'+sign(await key(),t),86400)};
+const authed=async req=>{const m=/(?:^|; )sid=(\d+)\.([a-f0-9]{64})/.exec(req.headers.cookie||'');if(!m)return false;
+ const k=await key();if(!k||!same(Buffer.from(m[2]),Buffer.from(sign(k,m[1]))))return false;
+ return Date.now()-m[1]<864e5&&+m[1]>(await getJSON('session.json',{since:0})).since};
+const ip=req=>String(process.env.VERCEL&&req.headers['x-forwarded-for']||req.socket.remoteAddress).split(',')[0];
+const blocked=async(k,ms)=>{const r=(await getJSON('limits.json',{}))[k];return !!r&&r.n>=5&&Date.now()-r.t<ms};
+const count=async(k,ms)=>{const all=await getJSON('limits.json',{});for(const x in all)if(Date.now()-all[x].t>9e5)delete all[x];
+ const r=all[k]&&Date.now()-all[k].t<ms?all[k]:{n:0,t:Date.now()};r.n++;all[k]=r;await putJSON('limits.json',all)};
 // reject a save that would break the public page
 const valid=(a,b)=>Array.isArray(b)?Array.isArray(a):b&&typeof b==='object'?!!a&&typeof a==='object'&&Object.keys(b).every(k=>valid(a[k],b[k])):typeof a!=='object';
-const files={'/style.css':['public/style.css','text/css'],'/site.js':['public/site.js','text/javascript'],'/admin.js':['public/admin.js','text/javascript'],'/admin':['public/admin.html','text/html; charset=utf-8'],'/land.json':['data/land.json','application/json'],...Object.fromEntries(fs.readdirSync(P('public/fonts')).map(f=>['/fonts/'+f,['public/fonts/'+f,'font/woff2']]))};
-const MSG=P('data/messages.json');
-const msgs=()=>fs.existsSync(MSG)?JSON.parse(fs.readFileSync(MSG,'utf8')):[];
-const saveMsgs=l=>fs.writeFileSync(MSG,JSON.stringify(l,null,1));
+const TYPES={'.css':'text/css','.js':'text/javascript','.woff2':'font/woff2'};
+const HTML='text/html; charset=utf-8';
 http.createServer(async(req,res)=>{try{
  const u=req.url.split('?')[0];
  if(req.method==='GET'){
-  if(u==='/')return send(res,200,page(read()),'text/html; charset=utf-8');
-  if(files[u])return send(res,200,fs.readFileSync(P(files[u][0])),files[u][1]);
-  const m=/^\/uploads\/([\w-]+\.(jpg|png|webp))$/.exec(u);
-  if(m&&fs.existsSync(P('uploads/'+m[1])))return send(res,200,fs.readFileSync(P('uploads/'+m[1])),'image/'+(m[2]==='jpg'?'jpeg':m[2]));
-  if(u==='/api/content')return authed(req)?send(res,200,read()):send(res,401,{error:'login'});
-  if(u==='/api/messages')return authed(req)?send(res,200,msgs()):send(res,401,{error:'login'});
+  if(u==='/')return send(res,200,page(await read()),HTML);
+  if(u==='/admin')return send(res,200,fs.readFileSync(path.join(__dirname,'public','admin.html')),HTML);
+  if(u==='/land.json')return send(res,200,LAND);
+  const f=/^\/(style\.css|site\.js|fonts\/[\w-]+\.woff2)$/.exec(u);
+  if(f&&fs.existsSync(P('public/'+f[1])))return send(res,200,fs.readFileSync(P('public/'+f[1])),TYPES[path.extname(u)]);
+  const m=/^\/uploads\/([\w-]+\.jpg)$/.exec(u);
+  if(m){const p=P('public/uploads/'+m[1]),img=fs.existsSync(p)?fs.readFileSync(p):await load('uploads/'+m[1]);
+   if(img)return send(res,200,img,'image/jpeg',{'Cache-Control':'public, max-age=31536000, immutable'})}
+  if(u==='/api/content'||u==='/api/messages'){if(!await authed(req))return send(res,401,{error:'login'});return send(res,200,u==='/api/content'?await read():await getJSON('messages.json',[]))}
   return send(res,404,'Not found','text/plain');
  }
  if(req.method!=='POST'||!String(req.headers['content-type']).startsWith('application/json'))return send(res,405,{error:'method'});
  if(u==='/api/message'){
-  const key='msg'+req.socket.remoteAddress,r=fails.get(key),f=r&&Date.now()-r.t<6e5?r:{n:0,t:Date.now()};
-  if(f.n>=5)return send(res,429,{error:'Too many messages. Try again later.'});
+  const k='msg '+ip(req);if(await blocked(k,6e5))return send(res,429,{error:'Too many messages. Try again later.'});
   const m=await body(req,3e4),clip=(v,n)=>String(v||'').trim().slice(0,n);
   if(m.website)return send(res,200,{ok:1});
   const item={id:crypto.randomUUID(),date:new Date().toISOString(),name:clip(m.name,100),email:clip(m.email,150),subject:clip(m.subject,150),message:clip(m.message,4000)};
   if(!item.name||!item.message||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(item.email))return send(res,400,{error:'Please fill in your name, a valid email and a message'});
-  const list=msgs();if(list.length>=1000)return send(res,503,{error:'The inbox is full'});
-  saveMsgs([item,...list]);fails.set(key,{n:f.n+1,t:f.t});return send(res,200,{ok:1});
+  const list=await getJSON('messages.json',[]);if(list.length>=1000)return send(res,503,{error:'The inbox is full'});
+  await putJSON('messages.json',[item,...list]);await count(k,6e5);return send(res,200,{ok:1});
  }
  if(u==='/api/login'){
-  const ip=req.socket.remoteAddress,f=fails.get(ip)||{n:0,t:0};
-  if(f.n>=5&&Date.now()-f.t<9e5)return send(res,429,{error:'Too many tries. Wait 15 minutes.'});
+  const k='login '+ip(req);if(await blocked(k,9e5))return send(res,429,{error:'Too many tries. Wait 15 minutes.'});
   const {password}=await body(req,2e3);
-  if(!check(password)){fails.set(ip,{n:f.n+1,t:Date.now()});return send(res,401,{error:'Wrong password'})}
-  fails.delete(ip);const sid=crypto.randomBytes(32).toString('hex');sessions.set(sid,Date.now()+864e5);
-  const secure=req.headers['x-forwarded-proto']==='https'?'; Secure':'';
-  return send(res,200,{ok:1},undefined,{'Set-Cookie':`sid=${sid}; HttpOnly; SameSite=Strict; Path=/; Max-Age=86400${secure}`});
+  if(!envOk()&&!await getJSON('auth.json'))return send(res,500,{error:'ADMIN_PASSWORD is not set (8 or more characters)'});
+  if(!await check(password)){await count(k,9e5);return send(res,401,{error:'Wrong password'})}
+  return send(res,200,{ok:1},undefined,await newCookie(req));
  }
- if(!authed(req))return send(res,401,{error:'Please log in again'});
+ if(!await authed(req))return send(res,401,{error:'Please log in again'});
+ if(u==='/api/logout'){await putJSON('session.json',{since:Date.now()});return send(res,200,{ok:1},undefined,cookie(req,'',0))}
  if(u==='/api/password'){
-  const ip=req.socket.remoteAddress,f=fails.get(ip)||{n:0,t:0};
-  if(f.n>=5&&Date.now()-f.t<9e5)return send(res,429,{error:'Too many tries. Wait 15 minutes.'});
+  const k='pass '+ip(req);if(await blocked(k,9e5))return send(res,429,{error:'Too many tries. Wait 15 minutes.'});
   const {current,next}=await body(req,2e3);
-  if(!check(current)){fails.set(ip,{n:f.n+1,t:Date.now()});return send(res,400,{error:'Current password is wrong'})}
+  if(!await check(current)){await count(k,9e5);return send(res,400,{error:'Current password is wrong'})}
   if(typeof next!=='string'||next.length<8)return send(res,400,{error:'New password needs at least 8 characters'});
   const salt=crypto.randomBytes(16).toString('hex');
-  fs.writeFileSync(AUTH,JSON.stringify({salt,hash:scrypt(next,salt).toString('hex')}));
-  fails.delete(ip);const mine=/(?:^|; )sid=([a-f0-9]{64})/.exec(req.headers.cookie)[1];
-  for(const k of sessions.keys())if(k!==mine)sessions.delete(k);
-  return send(res,200,{ok:1});
+  await putJSON('auth.json',{salt,hash:scrypt(next,salt).toString('hex')});
+  return send(res,200,{ok:1},undefined,await newCookie(req));
  }
  if(u==='/api/content'){
-  const d=await body(req,2e6);
-  if(!valid(d,JSON.parse(fs.readFileSync(P('data/content.default.json'),'utf8'))))return send(res,400,{error:'Content is incomplete'});
-  fs.copyFileSync(FILE,P('data/content.backup.json'));
-  fs.writeFileSync(FILE+'.tmp',JSON.stringify(d,null,1));fs.renameSync(FILE+'.tmp',FILE);return send(res,200,{ok:1});
+  const d=await body(req,2e6);if(!valid(d,DEF))return send(res,400,{error:'Content is incomplete'});
+  const old=await load('content.json');if(old)await save('content.backup.json',old);
+  await putJSON('content.json',d);return send(res,200,{ok:1});
  }
- if(u==='/api/messages/delete'){const {id}=await body(req,1e3);saveMsgs(msgs().filter(m=>m.id!==id));return send(res,200,{ok:1})}
- if(u==='/api/logout'){sessions.delete(/(?:^|; )sid=([a-f0-9]{64})/.exec(req.headers.cookie)[1]);return send(res,200,{ok:1},undefined,{'Set-Cookie':'sid=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'})}
+ if(u==='/api/messages/delete'){const {id}=await body(req,1e3);await putJSON('messages.json',(await getJSON('messages.json',[])).filter(m=>m.id!==id));return send(res,200,{ok:1})}
  if(u==='/api/upload'){
-  const {data}=await body(req,8e6),b=Buffer.from(String(data).split(',').pop(),'base64');
-  if(!(b[0]===0xff&&b[1]===0xd8))return send(res,400,{error:'Not a photo'});
+  const {data}=await body(req,4e6),img=Buffer.from(String(data).split(',').pop(),'base64');
+  if(!(img[0]===0xff&&img[1]===0xd8))return send(res,400,{error:'Not a photo'});
   const name=Date.now()+'-'+crypto.randomBytes(4).toString('hex')+'.jpg';
-  fs.writeFileSync(P('uploads/'+name),b);return send(res,200,{url:'/uploads/'+name});
+  await save('uploads/'+name,img);return send(res,200,{url:'/uploads/'+name});
  }
  send(res,404,{error:'Not found'});
-}catch(e){console.error(e);if(!res.headersSent)send(res,400,{error:'Request failed'})}}).listen(PORT,()=>console.log(`Website: http://localhost:${PORT}   Admin: http://localhost:${PORT}/admin`));
+}catch(e){console.error(e);if(!res.headersSent)send(res,500,{error:e.message==='NOSTORE'?'Storage is not connected. Add a Blob store in Vercel.':'Request failed'})}}).listen(PORT,()=>console.log('Website: http://localhost:'+PORT+'   Admin: http://localhost:'+PORT+'/admin'));

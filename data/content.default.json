@@ -101,7 +101,17 @@
  "events": {
   "show": true,
   "title": "Events & news",
-  "items": []
+  "items": [
+   {
+    "title": "City Tour",
+    "date": "2026-12-23",
+    "place": "Ethiopia, Addis Ababa",
+    "text": "Great Time",
+    "photo": "/uploads/1798007882660-a9904e14.jpg",
+    "link": "",
+    "published": true
+   }
+  ]
  },
  "world": {
   "show": true,
